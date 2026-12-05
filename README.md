@@ -27,3 +27,12 @@ npm test
 Существующие `worker/index.ts`, `wrangler.jsonc`, Vite/Vinext-конфигурация и `.github/workflows/deploy.yml` сохранены. Workflow публикует только `main` или запускается вручную. Ветка `redesign/business-card` предназначена для ревью; ее создание не запускает production deployment.
 
 Отчет, ограничения и скриншоты: [docs/redesign-report.md](docs/redesign-report.md).
+
+## Энциклопедия стилей (/encyclopedia/)
+
+Статическая страница в `public/encyclopedia/` закрыта кодом доступа (`worker/encyclopedia-gate.ts`, `run_worker_first` в `wrangler.jsonc`).
+Действующие коды хранятся как отпечатки SHA-256 в `worker/encyclopedia-codes.ts` (сами коды — только у владелицы), поэтому в Cloudflare ничего настраивать не нужно.
+
+- закрыть доступ коду: удалить его строку в `worker/encyclopedia-codes.ts`;
+- добавить код: `node scripts/encyclopedia-code-hash.mjs ABCD-1234` и вставить строку в тот же файл;
+- необязательно: переменная `ENC_CODES` в Cloudflare (коды через запятую) добавляет коды без коммита.
