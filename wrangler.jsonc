@@ -8,6 +8,10 @@
     "binding": "ASSETS",
     "run_worker_first": ["/encyclopedia", "/encyclopedia/*"]
   },
+  // Энциклопедия на основном домене: только /encyclopedia* идёт в этот Worker, остальной сайт не трогаем
+  "routes": [
+    { "pattern": "shakurova-content.ru/encyclopedia*", "zone_name": "shakurova-content.ru" }
+  ],
   "observability": {
     "enabled": true
   }
