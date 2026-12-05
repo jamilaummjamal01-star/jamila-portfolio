@@ -27,3 +27,13 @@ npm test
 Существующие `worker/index.ts`, `wrangler.jsonc`, Vite/Vinext-конфигурация и `.github/workflows/deploy.yml` сохранены. Workflow публикует только `main` или запускается вручную. Ветка `redesign/business-card` предназначена для ревью; ее создание не запускает production deployment.
 
 Отчет, ограничения и скриншоты: [docs/redesign-report.md](docs/redesign-report.md).
+
+## Энциклопедия стилей (/encyclopedia/)
+
+Статическая страница в `public/encyclopedia/` закрыта кодом доступа (`worker/encyclopedia-gate.ts`, `run_worker_first` в `wrangler.jsonc`).
+В Cloudflare → Workers → jamila-portfolio → Settings → Variables and Secrets добавьте два значения типа **Secret**:
+
+- `ENC_CODES` — коды покупательниц через запятую (удалите код, чтобы закрыть доступ);
+- `ENC_SECRET` — длинная случайная строка для подписи cookie (не меняйте без нужды: при смене всем придётся ввести код заново).
+
+Без этих значений страница показывает только форму входа.

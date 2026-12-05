@@ -5,7 +5,8 @@
   "compatibility_date": "2026-05-15",
   "assets": {
     "directory": "dist/client",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": ["/encyclopedia", "/encyclopedia/*"]
   },
   "observability": {
     "enabled": true
