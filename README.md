@@ -36,3 +36,12 @@ npm test
 - закрыть доступ коду: удалить его строку в `worker/encyclopedia-codes.ts`;
 - добавить код: `node scripts/encyclopedia-code-hash.mjs ABCD-1234` и вставить строку в тот же файл;
 - необязательно: переменная `ENC_CODES` в Cloudflare (коды через запятую) добавляет коды без коммита.
+
+## Telegram-бот для продажи энциклопедии (/encyclopedia/bot/)
+
+`worker/encyclopedia-bot.ts`: бот выдаёт ссылку на оплату в Продамусе, по уведомлению об оплате (`POST /encyclopedia/bot/prodamus`, подпись `Sign`) создаёт личный код `XXXX-XXXX-XXXX`, хранит его в KV `ENC_KV` и присылает покупательнице. Сайт пускает по этим кодам наравне с кодами из `worker/encyclopedia-codes.ts`.
+
+- секреты в Cloudflare: `BOT_TOKEN`, `PRODAMUS_URL`, `PRODAMUS_KEY`, `ADMIN_USERNAME`, необязательно `PRICE` (по умолчанию 990);
+- после ввода секретов один раз открыть `https://shakurova-content.ru/encyclopedia/bot/setup`;
+- в Продамусе адрес уведомлений: `https://shakurova-content.ru/encyclopedia/bot/prodamus`;
+- проверка: `npm run test:bot`.
