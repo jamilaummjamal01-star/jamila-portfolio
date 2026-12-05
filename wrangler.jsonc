@@ -12,6 +12,10 @@
   "routes": [
     { "pattern": "shakurova-content.ru/encyclopedia*", "zone_name": "shakurova-content.ru" }
   ],
+  // Хранилище Telegram-бота: выданные коды и продажи. Cloudflare создаёт его сам при первой публикации.
+  "kv_namespaces": [{ "binding": "ENC_KV" }],
+  // Не стирать настройки, которые введены вручную в панели Cloudflare (BOT_TOKEN, PRODAMUS_KEY и т. д.)
+  "keep_vars": true,
   "observability": {
     "enabled": true
   }

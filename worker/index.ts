@@ -2,8 +2,9 @@
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import { handleEncyclopedia, isEncyclopediaPath } from "./encyclopedia-gate";
+import { BOT_PREFIX, handleBot, type BotEnv } from "./encyclopedia-bot";
 
-interface Env {
+interface Env extends BotEnv {
   ASSETS: Fetcher;
   ENC_CODES?: string;
   DB: D1Database;
@@ -30,6 +31,11 @@ interface ExecutionContext {
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+
+    // Telegram-бот, который продаёт энциклопедию (оплата через Продамус)
+    if (url.pathname.startsWith(BOT_PREFIX)) {
+      return handleBot(request, env);
+    }
 
     if (isEncyclopediaPath(url.pathname)) {
       return handleEncyclopedia(request, env);

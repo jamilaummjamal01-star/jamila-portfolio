@@ -10,7 +10,8 @@
     "build": "vinext build",
     "deploy": "npm run build && wrangler deploy",
     "start": "vinext start",
-    "test": "npm run build && node --test tests/rendered-html.test.mjs",
+    "test": "npm run build && node --test tests/rendered-html.test.mjs tests/encyclopedia-bot.test.mjs",
+    "test:bot": "node --test tests/encyclopedia-bot.test.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"
   },
   "dependencies": {
