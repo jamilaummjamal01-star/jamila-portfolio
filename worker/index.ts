@@ -6,7 +6,6 @@ import { handleEncyclopedia, isEncyclopediaPath } from "./encyclopedia-gate";
 interface Env {
   ASSETS: Fetcher;
   ENC_CODES?: string;
-  ENC_SECRET?: string;
   DB: D1Database;
   IMAGES: {
     input(stream: ReadableStream): {

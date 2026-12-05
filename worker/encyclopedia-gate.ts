@@ -1,22 +1,23 @@
 /**
  * Закрытый доступ к /encyclopedia/ по коду.
  *
- * Коды и секрет хранятся в настройках Worker в Cloudflare (не в репозитории):
- *   ENC_CODES  — список кодов через запятую или с новой строки, например "ALIA-7K2Q, SARA-9MXD"
- *   ENC_SECRET — любая длинная случайная строка для подписи cookie
- * Убрать код из ENC_CODES = закрыть доступ этому человеку (cookie перестанет действовать).
+ * Действующие коды — отпечатки SHA-256 в worker/encyclopedia-codes.ts (сами коды в репозитории не хранятся),
+ * поэтому в Cloudflare ничего настраивать не нужно.
+ * Необязательно: переменная ENC_CODES в Cloudflare (коды через запятую) добавляет коды без коммита.
+ * Удалили отпечаток кода = доступ по нему закрыт, его cookie перестаёт действовать.
  */
+import { CODE_HASHES } from "./encyclopedia-codes";
 
 export interface GateEnv {
   ASSETS: Fetcher;
   ENC_CODES?: string;
-  ENC_SECRET?: string;
 }
 
 const PREFIX = "/encyclopedia";
 const COOKIE = "enc_access";
 const YEAR = 60 * 60 * 24 * 365;
 const enc = new TextEncoder();
+const HASHES = new Set(CODE_HASHES);
 
 export function isEncyclopediaPath(pathname: string): boolean {
   return pathname === PREFIX || pathname.startsWith(PREFIX + "/");
@@ -24,42 +25,36 @@ export function isEncyclopediaPath(pathname: string): boolean {
 
 const norm = (s: string) => s.trim().toUpperCase().replace(/\s+/g, "");
 
-function codeList(env: GateEnv): Set<string> {
-  return new Set((env.ENC_CODES ?? "").split(/[,\n;]/).map(norm).filter(Boolean));
+async function sha256hex(text: string): Promise<string> {
+  const buf = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(text)));
+  return Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function sign(code: string, secret: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(code)));
-  return btoa(String.fromCharCode(...mac)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return r === 0;
+async function isValidCode(code: string, env: GateEnv): Promise<boolean> {
+  if (!/^[A-Z0-9-]{4,40}$/.test(code)) return false;
+  if (HASHES.has(await sha256hex("enc-v1:" + code))) return true;
+  const extra = (env.ENC_CODES ?? "").split(/[,\n;]/).map(norm).filter(Boolean);
+  return extra.includes(code);
 }
 
 function readCookie(request: Request, name: string): string | null {
   const raw = request.headers.get("cookie") ?? "";
   for (const part of raw.split(";")) {
     const [k, ...v] = part.trim().split("=");
-    if (k === name) return decodeURIComponent(v.join("="));
+    if (k === name) {
+      try {
+        return decodeURIComponent(v.join("="));
+      } catch {
+        return null;
+      }
+    }
   }
   return null;
 }
 
 async function hasAccess(request: Request, env: GateEnv): Promise<boolean> {
-  if (!env.ENC_SECRET) return false;
   const value = readCookie(request, COOKIE);
-  if (!value) return false;
-  const dot = value.lastIndexOf(".");
-  if (dot < 1) return false;
-  const code = value.slice(0, dot);
-  const sig = value.slice(dot + 1);
-  if (!codeList(env).has(code)) return false;
-  return safeEqual(sig, await sign(code, env.ENC_SECRET));
+  return value ? isValidCode(norm(value), env) : false;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -95,10 +90,10 @@ export async function handleEncyclopedia(request: Request, env: GateEnv): Promis
     const form = await request.formData();
     const code = norm(String(form.get("code") ?? ""));
     const hash = String(form.get("hash") ?? "");
-    if (!env.ENC_SECRET || !code || !codeList(env).has(code)) {
+    if (!code || !(await isValidCode(code, env))) {
       return loginPage("Код не подошёл. Проверьте его и попробуйте ещё раз.", 401);
     }
-    const value = `${code}.${await sign(code, env.ENC_SECRET)}`;
+    const value = code;
     const target = `${PREFIX}/` + (/^#s\d{1,2}$/.test(hash) ? hash : "");
     return new Response(null, {
       status: 303,
