@@ -3,14 +3,17 @@
  *
  * Действующие коды — отпечатки SHA-256 в worker/encyclopedia-codes.ts (сами коды в репозитории не хранятся),
  * поэтому в Cloudflare ничего настраивать не нужно.
+ * Коды, выданные Telegram-ботом после оплаты, лежат в хранилище ENC_KV (см. encyclopedia-bot.ts).
  * Необязательно: переменная ENC_CODES в Cloudflare (коды через запятую) добавляет коды без коммита.
  * Удалили отпечаток кода = доступ по нему закрыт, его cookie перестаёт действовать.
  */
 import { CODE_HASHES } from "./encyclopedia-codes";
+import { isBotCode, type KVLike } from "./encyclopedia-bot";
 
 export interface GateEnv {
   ASSETS: Fetcher;
   ENC_CODES?: string;
+  ENC_KV?: KVLike;
 }
 
 const PREFIX = "/encyclopedia";
@@ -33,6 +36,8 @@ async function sha256hex(text: string): Promise<string> {
 async function isValidCode(code: string, env: GateEnv): Promise<boolean> {
   if (!/^[A-Z0-9-]{4,40}$/.test(code)) return false;
   if (HASHES.has(await sha256hex("enc-v1:" + code))) return true;
+  // Коды, которые выдал Telegram-бот после оплаты (хранятся в ENC_KV)
+  if (await isBotCode(code, env)) return true;
   const extra = (env.ENC_CODES ?? "").split(/[,\n;]/).map(norm).filter(Boolean);
   return extra.includes(code);
 }
